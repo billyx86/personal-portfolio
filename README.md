@@ -34,6 +34,10 @@ npx serve public
 python3 -m http.server 8080 -d public
 ```
 
+## CI
+
+The CI workflow runs deploy-integrity tests (`npm test`, including verifying `public/og-image.png` and social meta tags) alongside an independent `sandbox` job that runs `npm ci && npm run typecheck && npm run build` in `tanstack-app/`. The GitHub Pages deploy workflow stays independent and uploads only `public/`.
+
 ## TanStack Start version
 
 See `/tanstack-app` for the React + TanStack Start + Tailwind v4 source structure intended for the App Builder sandbox (`0.0.0.0:8080`).
