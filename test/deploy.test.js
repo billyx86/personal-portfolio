@@ -75,3 +75,41 @@ test("404.html is a valid redirect-to-home fallback", () => {
     /href=["']\.?\/?["']/i.test(html);
   assert.ok(redirectsHome, "404.html must redirect or link back to the site root");
 });
+
+// Social preview metadata (Open Graph + Twitter) must be declared in <head>
+// and og:image must resolve to an existing file in public/.
+test("index.html declares Open Graph & Twitter tags and og:image exists in public/", () => {
+  const html = readFileSync(join(pub, "index.html"), "utf8");
+  const headMatch = html.match(/<head[^>]*>([\s\S]*?)<\/head>/i);
+  assert.ok(headMatch, "index.html must have a <head> section");
+  const head = headMatch[1];
+
+  const getMetaContent = (attr, key) => {
+    const pattern = new RegExp(
+      `<meta\\s+[^>]*${attr}=["']${key}["'][^>]*content=["']([^"']+)["'][^>]*>|<meta\\s+[^>]*content=["']([^"']+)["'][^>]*${attr}=["']${key}["'][^>]*>`,
+      "i"
+    );
+    const m = head.match(pattern);
+    return m ? (m[1] ?? m[2]) : null;
+  };
+
+  for (const prop of ["og:title", "og:description", "og:type", "og:url", "og:image"]) {
+    const val = getMetaContent("property", prop);
+    assert.ok(val && val.trim().length > 0, `<head> must declare meta property="${prop}"`);
+  }
+
+  const twitterCard = getMetaContent("name", "twitter:card");
+  assert.ok(twitterCard && twitterCard.trim().length > 0, '<head> must declare meta name="twitter:card"');
+
+  const ogImage = getMetaContent("property", "og:image");
+  const pagesBase = "https://billyx86.github.io/personal-portfolio/";
+  assert.ok(/^https:\/\//i.test(ogImage), `og:image must be an absolute https:// URL, got "${ogImage}"`);
+  assert.ok(
+    ogImage.startsWith(pagesBase),
+    `og:image must start with Pages base "${pagesBase}", got "${ogImage}"`
+  );
+  const relPath = ogImage.slice(pagesBase.length).split("?")[0].split("#")[0];
+  assert.ok(relPath.length > 0, "og:image must point to a file path under public/");
+  const assetPath = join(pub, relPath);
+  assert.ok(statSync(assetPath).isFile(), `og:image asset "${relPath}" missing from public/`);
+});

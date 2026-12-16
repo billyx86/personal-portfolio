@@ -16,3 +16,21 @@ jobs:
           node-version: 22
       - name: Run tests
         run: npm test
+
+  sandbox:
+    name: TanStack Start sandbox
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tanstack-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build
+        run: npm run build
