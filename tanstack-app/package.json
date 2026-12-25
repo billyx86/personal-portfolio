@@ -6,7 +6,8 @@
     "dev": "vite dev --host 0.0.0.0 --port 8080",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview --host 0.0.0.0 --port 8080"
+    "preview": "vite preview --host 0.0.0.0 --port 8080",
+    "routeTree:check": "git diff --exit-code -- src/routeTree.gen.ts"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.168.0",

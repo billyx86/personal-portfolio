@@ -76,6 +76,59 @@ test("404.html is a valid redirect-to-home fallback", () => {
   assert.ok(redirectsHome, "404.html must redirect or link back to the site root");
 });
 
+// 404.html must be well-formed, point its canonical link at the real site root,
+// and tell crawlers not to index the fallback page.
+test("404.html is well-formed with canonical link and robots noindex in order", () => {
+  const html = readFileSync(join(pub, "404.html"), "utf8");
+  const canonical = '<link rel="canonical" href="https://billyx86.github.io/personal-portfolio/">';
+
+  const doctypeMatch = html.match(/<!DOCTYPE html>/);
+  assert.ok(doctypeMatch, "404.html must declare <!DOCTYPE html>");
+
+  const htmlLangMatch = html.match(/<html\s+lang="en">/);
+  assert.ok(htmlLangMatch, '404.html must have <html lang="en">');
+
+  const headMatch = html.match(/<head>/);
+  assert.ok(headMatch, "404.html must have a <head> element");
+
+  assert.ok(
+    /<meta\s+[^>]*name=["']viewport["'][^>]*content=["']width=device-width,\s*initial-scale=1["'][^>]*>/i.test(html),
+    "404.html must declare a responsive viewport meta tag"
+  );
+
+  const titleMatch = html.match(/<title>[^<]+<\/title>/);
+  assert.ok(titleMatch, "404.html must have a non-empty <title>");
+
+  const canonicalIndex = html.indexOf(canonical);
+  assert.notEqual(canonicalIndex, -1, `404.html must contain exact canonical link: ${canonical}`);
+
+  const robotsMatch = html.match(
+    /<meta\s+[^>]*name=["']robots["'][^>]*content="noindex"[^>]*>|<meta\s+[^>]*content="noindex"[^>]*name=["']robots["'][^>]*>/i
+  );
+  assert.ok(robotsMatch, '404.html must declare a robots meta tag with content="noindex"');
+
+  const bodyAnchorMatch = html.match(/<body[^>]*>[\s\S]*?<a\s+[^>]*href=["']\.?\/["'][^>]*>[\s\S]*?<\/body>/i);
+  assert.ok(bodyAnchorMatch, "404.html must have a <body> with an anchor back to the site root");
+
+  const positions = [
+    ["<!DOCTYPE html>", doctypeMatch.index],
+    ['<html lang="en">', htmlLangMatch.index],
+    ["<head>", headMatch.index],
+    ["<title>", titleMatch.index],
+    ["canonical link", canonicalIndex],
+    ['robots content="noindex"', robotsMatch.index],
+    ["<body> with root anchor", bodyAnchorMatch.index],
+  ];
+  for (let i = 1; i < positions.length; i++) {
+    const [prevLabel, prevPos] = positions[i - 1];
+    const [currLabel, currPos] = positions[i];
+    assert.ok(
+      prevPos < currPos,
+      `404.html must place ${prevLabel} before ${currLabel}`
+    );
+  }
+});
+
 // Social preview metadata (Open Graph + Twitter) must be declared in <head>
 // and og:image must resolve to an existing file in public/.
 test("index.html declares Open Graph & Twitter tags and og:image exists in public/", () => {
